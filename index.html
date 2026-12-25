@@ -77,7 +77,11 @@
       }
       .wallpaper-video { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity .55s ease; }
       .wallpaper-video.is-ready { opacity: 1; }
-      .wallpaper-video iframe { position: absolute; top: calc(50% + var(--video-top, 0px)); left: 32%; width: max(100%, 177.78vh); height: max(100%, 56.25vw); border: 0; transform: translate(-50%, -50%) scale(var(--video-zoom, 1)); pointer-events: none; }
+      .wallpaper-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; pointer-events: none; }
+      @media (min-width: 871px) {
+        .wallpaper-video video { transform: translateX(-17%) scale(1.4); }
+      }
+      [data-theme="karina"] .wallpaper-video video { object-position: 45% 50%; }
       .wallpaper::before, .wallpaper::after { z-index: 1; }
       .wallpaper:has(.wallpaper-video.is-ready)::before { backdrop-filter: none; background: color-mix(in srgb, var(--wash) 12%, transparent); }
       .wallpaper::after {
@@ -246,7 +250,6 @@
           left: 0; width: 100%; height: clamp(464px, 76svh, 840px);
           mask-image: linear-gradient(to bottom, #000 73%, transparent);
         }
-        .wallpaper-video iframe { left: 50%; }
         [data-theme="karina"] .wallpaper img { height: max(100%, 108vw); object-position: 50% 10%; }
         .wallpaper::after {
           mask-image: none;
@@ -317,7 +320,7 @@
     </style>
   </head>
   <body>
-    <div class="wallpaper" aria-hidden="true"><img id="portrait" alt="" fetchpriority="high" /><div class="wallpaper-video" id="wallpaper-video"></div></div>
+    <div class="wallpaper" aria-hidden="true"><img id="portrait" alt="" fetchpriority="high" /><div class="wallpaper-video" id="wallpaper-video"><video id="background-video" autoplay muted loop playsinline preload="auto"></video></div></div>
     <main class="page">
       <header class="topbar">
         <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4.2 4.2L19 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>하루 체크</div>
@@ -361,7 +364,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M21 11a9 9 0 0 0-15-5L3 9m0-6v6h6m-6 4a9 9 0 0 0 15 5l3-3m0 6v-6h-6"/></svg>
             매시 정각 사진 3장이 바뀌어요
           </p>
-          <a class="video-source" id="background-video-link" href="https://www.youtube.com" target="_blank" rel="noreferrer">현재 배경 영상 보기 ↗</a>
+          <a class="video-source" id="background-video-link" target="_blank" rel="noreferrer">현재 배경 영상 보기 ↗</a>
         </section>
 
         <section class="card" aria-labelledby="page-title">
@@ -461,10 +464,7 @@
             name: "장원영", artist: "WONYOUNG", group: "IVE", symbol: "✦",
             headline: "오늘도 반짝이는 원영이와 함께",
             background: photo("assets/wonyoung-background.jpg", "배경", "TV10 · CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Jang_Won_Young_2025.jpg"),
-            videos: [
-              { id: "KpSTBz8ef24", title: "장원영 이니스프리 포토콜 4K", channel: "티브이데일리" },
-              { id: "IM6ZBrrxtrg", title: "장원영 아이더 포토월 4K", channel: "티브이데일리", start: 18 }
-            ],
+            video: "assets/videos/wonyoung.mp4",
             gallery: [
               photo("assets/hourly-01.gif", "공항에서", "K-POPIT · CC BY 3.0", "https://commons.wikimedia.org/wiki/File:20250310_Jang_Wonyoung_04.jpg"),
               photo("assets/hourly-02.gif", "불가리", "TV10 · CC BY 4.0", "https://commons.wikimedia.org/wiki/File:251204_Jang_Wonyoung.PNG"),
@@ -483,10 +483,7 @@
             name: "김채원", artist: "CHAEWON", group: "LE SSERAFIM", symbol: "✿",
             headline: "채원이와 함께 피어나는 하루",
             background: photo("assets/chaewon/background.jpg", "르세라핌 배경", "MUSHROOM COMPANY · CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Kim_Chaewon_LE_SSERAFIM_220923.jpg"),
-            videos: [
-              { id: "ad9P184TEIw", title: "르세라핌 김채원 단독 포토타임 4K", channel: "MIGORY" },
-              { id: "Y-G4KlDqL_U", title: "르세라핌 김채원 팬사인회 포토타임", channel: "Spinel CAM" }
-            ],
+            video: "assets/videos/chaewon.mp4",
             gallery: [
               photo("assets/chaewon/panorama.jpg", "시애틀 투어", "David Lee · CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Easy_Crazy_Hot_Tour_in_Seattle_-_le_sserafim_(54797054189).jpg", "50% 23%"),
               photo("assets/chaewon/crown.jpg", "무대 위 하트", "David Lee · CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Easy_Crazy_Hot_Tour_in_Seattle_-_le_sserafim_(54797153830).jpg", "50% 25%"),
@@ -505,10 +502,7 @@
             name: "카리나", artist: "KARINA", group: "aespa", symbol: "❄",
             headline: "카리나와 함께하는 하루",
             background: photo("assets/karina/background.jpg", "배경", "에스파 팬미팅 · 인벤", "https://m.inven.co.kr/board/webzine/2097/2757507?iskin=tera"),
-            videos: [
-              { id: "quSYs2vRNDQ", title: "산타 카리나 팬미팅 멘트와 사진 촬영 4K", channel: "사악키" },
-              { id: "vb2PjZxDTRQ", title: "산타 카리나 팬미팅 소감 4K", channel: "connect", focus: 0.5, zoom: 1.55, top: 140 }
-            ],
+            video: "assets/videos/karina.mp4",
             gallery: [
               photo("assets/karina/santa.jpg", "뉴 산타", "신세계", "https://www.allkpop.com/article/2024/12/aespas-karina-becomes-shinsegaes-new-santa-for-christmas-campaign", "48% 50%"),
               photo("assets/karina/holiday.png", "홀리데이 무대", "jeonsanggyu63 · The Korea Herald", "https://www.koreaherald.com/article/10964068"),
@@ -532,95 +526,29 @@
         let theme;
         let guideStage;
         let hourTimer;
-        let videoPlayer;
         let videoKey;
-        let videoGeneration = 0;
-        let youtubeReady = false;
-        let activeBackgroundVideo;
         const videoFrame = $("#wallpaper-video");
+        const backgroundVideo = $("#background-video");
+        backgroundVideo.addEventListener("playing", () => videoFrame.classList.add("is-ready"));
+        backgroundVideo.addEventListener("error", () => videoFrame.classList.remove("is-ready"));
+        backgroundVideo.addEventListener("canplay", () => {
+          if (backgroundVideo.paused) backgroundVideo.play().catch(() => {});
+        });
 
-        function positionBackgroundVideo() {
-          const iframe = videoFrame.querySelector("iframe");
-          if (!iframe || !Number.isFinite(activeBackgroundVideo?.focus)) return;
-          const zoom = activeBackgroundVideo.zoom || 1;
-          const width = Math.max(window.innerWidth, window.innerHeight * 16 / 9);
-          const target = window.innerWidth < 900 ? window.innerWidth * .5 : window.innerWidth * .31;
-          iframe.style.left = `${target + (.5 - activeBackgroundVideo.focus) * width * zoom}px`;
-          iframe.style.setProperty("--video-zoom", zoom);
-          iframe.style.setProperty("--video-top", `${activeBackgroundVideo.top || 0}px`);
-        }
-
-        window.addEventListener("resize", positionBackgroundVideo);
-
-        function connectBackgroundPlayer(generation) {
-          if (!youtubeReady || !videoFrame.querySelector("iframe")) return;
-          videoPlayer = new YT.Player(videoFrame.querySelector("iframe"), {
-            events: {
-              onReady(event) {
-                if (generation !== videoGeneration) return;
-                event.target.mute();
-                event.target.playVideo();
-              },
-              onStateChange(event) {
-                if (generation !== videoGeneration) return;
-                if (event.data === YT.PlayerState.PLAYING) videoFrame.classList.add("is-ready");
-              },
-              onError() {
-                if (generation === videoGeneration) videoFrame.classList.remove("is-ready");
-              }
-            }
-          });
-        }
-
-        function updateBackgroundVideo(now) {
-          const current = theme.videos[now.getHours() % theme.videos.length];
-          const key = `${document.documentElement.dataset.theme}-${current.id}`;
-          if (key === videoKey) return;
-          videoKey = key;
-          activeBackgroundVideo = current;
+        function updateBackgroundVideo() {
+          const currentVideo = theme.video;
+          if (currentVideo === videoKey) return;
+          videoKey = currentVideo;
           const videoLink = $("#background-video-link");
-          if (location.protocol === "file:") {
-            videoLink.removeAttribute("href");
-            videoLink.removeAttribute("target");
-            videoLink.textContent = "영상 배경: '할일앱 열기.cmd'를 실행해 주세요";
-          } else {
-            videoLink.href = `https://www.youtube.com/watch?v=${current.id}`;
-            videoLink.target = "_blank";
-            videoLink.textContent = "현재 배경 영상 보기 ↗";
-          }
-          videoLink.title = `${current.title} · ${current.channel}`;
+          videoLink.href = currentVideo;
+          videoLink.title = `${theme.name} 배경 영상 · 사용자 제공`;
           videoFrame.classList.remove("is-ready");
-          const generation = ++videoGeneration;
-          if (videoPlayer && typeof videoPlayer.destroy === "function") videoPlayer.destroy();
-          videoPlayer = null;
-          videoFrame.replaceChildren();
-          if (!/^https?:$/.test(location.protocol)) return;
-          const params = new URLSearchParams({
-            autoplay: "1", mute: "1", controls: "0", disablekb: "1", fs: "0",
-            iv_load_policy: "3", loop: "1", playlist: current.id,
-            start: String(current.start || 0),
-            playsinline: "1", rel: "0", enablejsapi: "1", origin: location.origin
+          backgroundVideo.pause();
+          backgroundVideo.src = currentVideo;
+          backgroundVideo.load();
+          backgroundVideo.play().catch(() => {
+            if (videoKey === currentVideo && backgroundVideo.paused) videoFrame.classList.remove("is-ready");
           });
-          const iframe = document.createElement("iframe");
-          iframe.title = current.title;
-          iframe.loading = "eager";
-          iframe.allow = "autoplay; encrypted-media; picture-in-picture";
-          iframe.referrerPolicy = "strict-origin-when-cross-origin";
-          iframe.src = `https://www.youtube.com/embed/${current.id}?${params}`;
-          videoFrame.append(iframe);
-          positionBackgroundVideo();
-          connectBackgroundPlayer(generation);
-        }
-
-        if (/^https?:$/.test(location.protocol)) {
-          window.onYouTubeIframeAPIReady = () => {
-            youtubeReady = true;
-            connectBackgroundPlayer(videoGeneration);
-          };
-          const youtubeScript = document.createElement("script");
-          youtubeScript.src = "https://www.youtube.com/iframe_api";
-          youtubeScript.async = true;
-          document.head.append(youtubeScript);
         }
 
         function warnStorage() {
@@ -661,7 +589,6 @@
             list.querySelectorAll("[data-due]").forEach(item => updateDueLabel(item, today));
           }
           updateGallery(now);
-          updateBackgroundVideo(now);
           const next = new Date(now);
           next.setHours(now.getHours() + 1, 0, 0, 100);
           window.clearTimeout(hourTimer);
@@ -717,6 +644,7 @@
             option.checked = option.value === key;
           });
           if (guideStage) showPhoto($("#guide-image"), theme.guide[guideStage]);
+          updateBackgroundVideo();
           refreshClock();
           updateCredits();
         }
@@ -729,7 +657,10 @@
           try { localStorage.setItem(themeKey, key); } catch { warnStorage(); }
         });
         document.addEventListener("visibilitychange", () => {
-          if (!document.hidden) refreshClock();
+          if (!document.hidden) {
+            refreshClock();
+            if (backgroundVideo.paused) backgroundVideo.play().catch(() => {});
+          }
         });
 
         function loadTasks() {
