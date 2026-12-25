@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7d4e4" />
+    <title>하루 체크 · 할 일 목록</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+        font-synthesis: none;
+        --ink: #332535;
+        --muted: #776977;
+        --accent: #c23979;
+        --deep: #a02660;
+        --highlight: #fa84ae;
+        --soft: #fff0f6;
+        --paper: #fffbfd;
+        --wash: #f7d4e4;
+        --shade: #331127;
+        --wall-width: 78%;
+        --wall-left: -18.5%;
+        --focus: 56% 36%;
+        --line: color-mix(in srgb, var(--accent) 13%, #f7f7f8);
+        --shadow: color-mix(in srgb, var(--shade) 15%, transparent);
+        --gutter: clamp(28px, 4vw, 88px);
+        --header: 100px;
+      }
+
+      :root[data-theme="chaewon"] {
+        --ink: #1c3634;
+        --muted: #526f6a;
+        --accent: #147d6a;
+        --deep: #095c4f;
+        --highlight: #61ceb0;
+        --soft: #e5f7f1;
+        --paper: #f9fffc;
+        --wash: #c7efdc;
+        --shade: #083432;
+        --wall-width: 88%;
+        --wall-left: -18%;
+        --focus: 46% 38%;
+      }
+
+      :root[data-theme="karina"] {
+        --ink: #163b35;
+        --muted: #526660;
+        --accent: #c12a42;
+        --deep: #982238;
+        --highlight: #f77771;
+        --soft: #fff0ee;
+        --paper: #fffdfa;
+        --wash: #164739;
+        --shade: #031f1e;
+        --wall-width: min(68%, 105vh);
+        --wall-left: calc(26% - var(--wall-width) / 2);
+        --focus: 50% 5%;
+      }
+
+      * { box-sizing: border-box; }
+      body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--wash); color: var(--ink); word-break: keep-all; }
+      button, input { font: inherit; }
+      button, summary { cursor: pointer; }
+      :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+      svg { display: block; }
+      h1, h2, p, figure { margin: 0; }
+
+      /* Full-screen background media behind the list. */
+      .wallpaper, .wallpaper::before, .wallpaper::after { position: fixed; inset: 0; pointer-events: none; }
+      .wallpaper { z-index: -1; overflow: hidden; background: var(--portrait) var(--focus) / cover no-repeat, var(--wash); }
+      .wallpaper::before { content: ""; backdrop-filter: blur(36px); background: color-mix(in srgb, var(--wash) 80%, transparent); }
+      .wallpaper img {
+        position: absolute; top: 0; left: var(--wall-left); width: var(--wall-width); height: 100%;
+        object-fit: cover; object-position: var(--focus);
+        mask-image: linear-gradient(to right, #000 72%, transparent 100%);
+      }
+      .wallpaper-video { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity .55s ease; }
+      .wallpaper-video.is-ready { opacity: 1; }
+      .wallpaper-video iframe { position: absolute; top: 50%; left: 32%; width: max(100%, 177.78vh); height: max(100%, 56.25vw); border: 0; transform: translate(-50%, -50%); pointer-events: none; }
+      .wallpaper::before, .wallpaper::after { z-index: 1; }
+      .wallpaper:has(.wallpaper-video.is-ready)::before { backdrop-filter: none; background: color-mix(in srgb, var(--wash) 12%, transparent); }
+      .wallpaper::after {
+        content: "";
+        background: linear-gradient(to bottom, #160a1947, transparent 20%, transparent 36%, color-mix(in srgb, var(--shade) 46%, transparent) 58%, var(--shade) 110%);
+        mask-image: linear-gradient(to right, #000 39%, #0008 52%, transparent 78%);
+      }
+
+      .page { max-width: 1620px; margin: 0 auto; padding: 0 var(--gutter) 38px; }
+      .topbar { min-height: var(--header); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .brand { display: flex; align-items: center; gap: 11px; font-size: 20px; font-weight: 850; letter-spacing: -1px; color: #fff; text-shadow: 0 1px 10px #33142385; }
+      .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--accent); box-shadow: 0 6px 22px var(--shadow); }
+      .brand-mark svg { width: 22px; }
+      .theme-picker { display: flex; align-items: center; padding: 5px; gap: 3px; border: 1px solid #ffffffde; background: #fffffff0; border-radius: 99px; box-shadow: 0 5px 22px var(--shadow); }
+      .theme-option { position: relative; cursor: pointer; }
+      .theme-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+      .theme-option span {
+        display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 15px; min-height: 37px;
+        border-radius: 99px; color: #5f5964; font-size: 13px; font-weight: 750; white-space: nowrap; letter-spacing: -.45px;
+      }
+      .theme-option svg { width: 16px; height: 16px; color: var(--swatch); }
+      .theme-option:hover span { background: #00000008; }
+      .theme-option input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+      .theme-option input:checked + span { color: white; background: var(--accent); box-shadow: 0 3px 9px var(--shadow); }
+      .theme-option input:checked + span svg { color: inherit; }
+      .theme-option b { font-weight: inherit; }
+      .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(465px, 49%); gap: clamp(36px, 6vw, 112px); align-items: start; }
+
+      .photo-wall { position: sticky; top: var(--header); display: flex; flex-direction: column; justify-content: end; min-width: 0; min-height: calc(100svh - var(--header) - 40px); color: white; }
+      .photo-wall-head { margin: 0 0 20px; text-shadow: 0 2px 14px #12061788; }
+      .photo-wall-head p { text-shadow: 0 1px 5px #0007; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 11px; font-weight: 800; letter-spacing: 2.6px; }
+      .photo-wall-head p::before { content: ""; width: 25px; height: 2px; background: currentColor; }
+      .photo-wall-head h2 { font-size: clamp(21px, 2.15vw, 36px); line-height: 1.35; letter-spacing: -.06em; text-wrap: balance; }
+      .photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 1vw, 18px); max-width: min(100%, 64vh + 30px); }
+      .photo-card { position: relative; min-width: 0; aspect-ratio: 6 / 7; overflow: hidden; border: 2px solid #fffc; border-radius: 16px; background: var(--soft); box-shadow: 0 6px 24px #12071833; }
+      .photo-card img, .photo-card a { display: block; width: 100%; height: 100%; }
+      .photo-card img { object-fit: cover; }
+      [data-theme="wonyoung"] .photo-card img { object-fit: contain; }
+      .photo-card:focus-within { outline: 3px solid white; outline-offset: 3px; }
+      .photo-card figcaption { position: absolute; inset: auto 0 0; padding: 36px 11px 11px; background: linear-gradient(transparent, #140c1dbd); color: white; font-size: 12px; font-weight: 700; letter-spacing: -.35px; }
+      .photo-card a:hover figcaption { text-decoration: underline; text-underline-offset: 3px; }
+      .photo-note { display: flex; align-items: center; gap: 6px; margin: 13px 0 0; color: #fff; opacity: .9; font-size: 12px; font-weight: 550; }
+      .photo-note svg { width: 14px; height: 14px; }
+      .video-source { align-self: start; margin-top: 10px; color: white; font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 8px #0009; }
+      .file-mode .video-source { padding: 9px 12px; border-radius: 10px; background: var(--accent); text-decoration: none; text-shadow: none; }
+
+      .card { overflow: hidden; border: 1px solid #fffe; border-radius: 27px; background: #fffffffa; box-shadow: 0 22px 65px var(--shadow); }
+      .card-body { padding: clamp(23px, 2.45vw, 40px); }
+      .intro { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 24px; }
+      h1 { font-size: clamp(26px, 2.1vw, 34px); line-height: 1.25; letter-spacing: -.06em; }
+      .date { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: -.3px; }
+      .date svg { width: 16px; height: 16px; color: var(--accent); }
+      .guide-card { position: relative; display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 18px; margin-bottom: 22px; padding: 14px 19px 14px 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(118deg, var(--soft), var(--paper)); }
+      .guide-frame { width: 92px; height: 92px; overflow: hidden; border: 3px solid white; border-radius: 16px; box-shadow: 0 4px 15px var(--shadow); transform: rotate(-3deg); }
+      .guide-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .guide-kicker { display: flex; align-items: center; gap: 5px; margin: 0 0 5px; color: var(--deep); font-size: 10px; font-weight: 850; letter-spacing: 1.4px; }
+      .guide-symbol { font-size: 15px; line-height: 1; }
+      .guide-copy h2 { font-size: 17px; letter-spacing: -.6px; }
+      .guide-copy p:last-child { text-wrap: pretty; margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; letter-spacing: -.3px; }
+      [data-theme="karina"] .guide-card { background: linear-gradient(125deg, #e4f4ed, #fffaf0); border-color: #d7e9df; }
+      [data-theme="karina"] .guide-kicker { color: #14624b; }
+      [data-theme="karina"] .progress-area { background: #edf7f2; }
+      [data-theme="karina"] .progress-track { background: #d4e9df; }
+      [data-theme="karina"] .progress-heading strong { color: #13664e; }
+      [data-theme="karina"] .progress-fill { background: linear-gradient(90deg, #59b699, #13664e); }
+      .add-form { display: grid; gap: 10px; }
+      .add-entry-row { display: flex; align-items: stretch; gap: 10px; }
+      .add-input { flex: 1; min-width: 0; height: 52px; padding: 0 17px; border: 1px solid color-mix(in srgb, var(--accent) 10%, #e6e4e7); border-radius: 13px; background: var(--paper); color: var(--ink); font-size: 15px; transition: border-color .2s, background .2s; }
+      .add-input::placeholder { color: #837986; }
+      .add-input:focus { border-color: var(--accent); background: #fff; outline: none; }
+      .due-picker { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; font-weight: 800; }
+      .due-picker small { color: var(--muted); font-size: 10px; font-weight: 600; }
+      .due-input { width: 163px; height: 37px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 13px; }
+      .due-input:focus { border-color: var(--accent); outline: none; }
+      .add-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 112px; padding: 0 17px; border: 0; border-radius: 13px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 800; white-space: nowrap; transition: background .2s, transform .2s; }
+      .add-button:hover { background: var(--deep); transform: translateY(-1px); }
+      .add-button svg { width: 17px; height: 17px; }
+
+      .progress-area { margin-top: 22px; padding: 21px 22px 20px; border-radius: 16px; background: var(--soft); }
+      .progress-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 15px; font-size: 13px; font-weight: 700; }
+      .progress-heading strong { color: var(--accent); font-size: 14px; }
+      .progress-track { height: 8px; overflow: hidden; border-radius: 20px; background: color-mix(in srgb, var(--accent) 14%, #fff); }
+      .progress-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--highlight), var(--accent)); transition: width .3s ease; }
+      .progress-caption { margin: 11px 0 0; color: var(--muted); font-size: 12px; }
+
+      .list-header { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin: 26px 0 14px; }
+      .list-header h2 { margin: 0; font-size: 17px; letter-spacing: -0.5px; }
+      .clear-button { padding: 5px 0; border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 600; }
+      .clear-button:hover { color: #e45765; }
+      .clear-button[hidden] { display: none; }
+      .filters { display: flex; align-items: center; gap: 7px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+      .filter { padding: 8px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; white-space: nowrap; }
+      .filter:hover { background: var(--paper); color: var(--ink); }
+      .filter[aria-pressed="true"] { background: var(--soft); color: var(--accent); }
+      .filter span { margin-left: 3px; font-size: 11px; opacity: .7; }
+
+      .tasks { margin: 0; padding: 0; list-style: none; }
+      .task { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 12px 3px; border-bottom: 1px solid var(--line); }
+      .task:last-child { border-bottom: 0; }
+      .task.overdue { border-left: 3px solid #e57983; padding-left: 9px; }
+      .check { flex: none; display: grid; place-items: center; width: 23px; height: 23px; padding: 0; border: 2px solid #cdd2df; border-radius: 8px; background: #fff; color: white; transition: background .2s, border-color .2s; }
+      .check:hover { border-color: var(--accent); }
+      .task.done .check { border-color: var(--accent); background: var(--accent); }
+      .check svg { width: 15px; height: 15px; }
+      .task-content { flex: 1; min-width: 0; display: grid; gap: 4px; }
+      .task-text { min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; font-weight: 600; }
+      .task.done .task-text { color: #a5aab7; text-decoration: line-through; }
+      .due-badge { justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 7px; background: var(--soft); color: var(--deep); font-size: 11px; font-weight: 800; }
+      .due-badge.today { background: #fff2dc; color: #a46b17; }
+      .due-badge.overdue { background: #fff0f1; color: #c74f5c; }
+      .task.done .due-badge { background: #f3f3f6; color: #9799a4; }
+      .task-actions { display: flex; gap: 2px; }
+      .icon-button { display: grid; place-items: center; width: 33px; height: 33px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #837986; }
+      .icon-button:hover { background: #f2f3f8; color: var(--ink); }
+      .icon-button.delete:hover { background: #fff0f1; color: #e45765; }
+      .icon-button svg { width: 17px; height: 17px; }
+      .edit-input { width: 100%; min-width: 0; height: 39px; padding: 0 10px; border: 1px solid var(--accent); border-radius: 8px; outline: none; font-size: 14px; }
+      .edit-stack { flex: 1; min-width: 0; display: grid; gap: 6px; }
+      .edit-date { width: 100%; max-width: 190px; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-size: 12px; }
+      .edit-action { border: 0; background: transparent; color: var(--accent); font-size: 12px; font-weight: 800; }
+      .edit-action.cancel { color: var(--muted); }
+
+      .empty { display: flex; flex-direction: column; align-items: center; padding: 33px 12px 17px; text-align: center; }
+      .empty[hidden] { display: none; }
+      .empty-art { display: grid; place-items: center; width: 50px; height: 50px; margin-bottom: 14px; border-radius: 16px; background: var(--soft); color: var(--accent); }
+      .empty-art svg { width: 24px; height: 24px; }
+      .empty strong { font-size: 15px; }
+      .empty p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+      .card-footer { text-wrap: balance; padding: 17px 24px; border-top: 1px solid var(--line); background: var(--paper); color: var(--muted); font-size: 12px; text-align: center; }
+      .credit-line { margin-top: 7px; font-size: 11px; line-height: 1.75; }
+      .credit-line summary { display: inline list-item; color: var(--deep); font-weight: 650; }
+      .credit-line a { color: var(--deep); text-underline-offset: 2px; }
+      .credit-line div { margin-top: 8px; }
+      .credit-line p + p { margin-top: 4px; }
+
+      @media (max-width: 1060px) {
+        :root { --gutter: 26px; --header: 88px; }
+        .columns { gap: 28px; grid-template-columns: minmax(0, 1fr) minmax(430px, 51%); }
+        .photo-card figcaption { font-size: 11px; padding: 32px 7px 9px; }
+        .guide-card { gap: 14px; }
+      }
+      @media (min-width: 871px) and (max-height: 840px) {
+        :root { --header: 80px; }
+        .page { padding-bottom: 24px; }
+        .card-body { padding-block: 24px; }
+        .intro, .guide-card { margin-bottom: 17px; }
+        .guide-card { padding-block: 11px; }
+        .progress-area { margin-top: 18px; padding-block: 16px; }
+        .progress-heading { margin-bottom: 11px; }
+        .list-header { margin: 18px 0 10px; }
+        .filters { padding-bottom: 12px; }
+        .empty { padding: 21px 12px 7px; }
+        .photo-wall { min-height: calc(100svh - var(--header) - 26px); }
+      }
+      @media (min-width: 871px) and (min-aspect-ratio: 2/1) {
+        .wallpaper img { height: 100%; width: 148vh; left: calc(26% - 79vh); }
+        [data-theme="karina"] .wallpaper img { width: 102vh; left: calc(26% - 51vh); }
+        .photo-wall { padding-top: 155px; }
+        .photo-grid { max-width: min(100%, max(305px, 60vh)); }
+      }
+      @media (max-width: 870px) {
+        :root { --gutter: 20px; --header: 80px; }
+        .page { max-width: 690px; }
+        .columns { display: block; }
+        .wallpaper img {
+          left: 0; width: 100%; height: clamp(464px, 76svh, 840px);
+          mask-image: linear-gradient(to bottom, #000 73%, transparent);
+        }
+        .wallpaper-video iframe { left: 50%; }
+        [data-theme="karina"] .wallpaper img { height: max(100%, 108vw); object-position: 50% 10%; }
+        .wallpaper::after {
+          mask-image: none;
+          background: linear-gradient(to bottom, #12081966, transparent 18%, transparent 32svh, color-mix(in srgb, var(--shade) 70%, transparent) 54svh, var(--shade) 84svh);
+        }
+        .photo-wall { position: static; min-height: 0; padding: clamp(230px, 37svh, 465px) 0 23px; }
+        .photo-wall-head { margin: 0 0 14px; }
+        .photo-wall-head h2 { font-size: clamp(22px, 4.8vw, 30px); }
+        .photo-grid { max-width: 100%; }
+        .photo-note { margin-top: 10px; font-size: 11px; }
+        .card-body { padding: 26px; }
+      }
+      @media (max-width: 560px) {
+        :root { --gutter: 14px; --header: 68px; }
+        .topbar { gap: 7px; }
+        .brand { gap: 6px; font-size: 16px; white-space: nowrap; }
+        .brand-mark { width: 29px; height: 29px; border-radius: 10px; }
+        .brand-mark svg { width: 18px; }
+        .theme-picker { padding: 3px; gap: 0; }
+        .theme-option span { font-size: 12px; min-height: 34px; padding: 0 9px; gap: 4px; }
+        .theme-option b { display: none; }
+        .theme-option svg { width: 13px; height: 13px; }
+        .photo-wall { padding-top: clamp(210px, 36svh, 370px); padding-bottom: 19px; }
+        .photo-wall-head p { font-size: 10px; margin-bottom: 5px; }
+        .photo-grid { gap: 8px; }
+        .photo-card { border-width: 1.5px; border-radius: 12px; }
+        .card { border-radius: 21px; }
+        .card-body { padding: 20px 17px; }
+        .intro { margin-bottom: 16px; }
+        .date { font-size: 12px; }
+        .guide-card { grid-template-columns: 71px 1fr; gap: 12px; padding: 11px; margin-bottom: 17px; }
+        .guide-frame { width: 71px; height: 78px; border-radius: 13px; }
+        .guide-copy h2 { font-size: 15px; }
+        .guide-copy p:last-child { margin-top: 4px; font-size: 12px; line-height: 1.5; }
+        .guide-kicker { font-size: 9px; letter-spacing: 1px; }
+        .add-entry-row { gap: 8px; }
+        .add-button { min-width: 92px; padding: 0 10px; font-size: 13px; gap: 4px; }
+        .add-input { padding: 0 11px; font-size: 14px; height: 48px; }
+        .due-picker { gap: 8px; }
+        .progress-area { margin-top: 20px; padding: 17px; }
+        .filters { gap: 4px; }
+        .filter { padding: 8px 9px; }
+        .task { gap: 9px; }
+        .card-footer { padding: 15px; }
+      }
+      @media (max-width: 385px) {
+        :root { --gutter: 10px; }
+        .theme-option span { padding-inline: 8px; }
+        .theme-option svg { display: none; }
+        .card-body { padding: 17px 13px; }
+        .add-input { font-size: 13px; padding-inline: 8px; }
+        .add-button { min-width: 82px; }
+        .date svg { display: none; }
+        .photo-card figcaption { font-size: 10px; padding-inline: 5px; }
+        .filter { padding-inline: 7px; font-size: 12px; }
+        .task { gap: 6px; }
+        .edit-action { padding: 6px 2px; }
+      }
+      @media (max-width: 870px) and (max-height: 565px) {
+        .wallpaper::after {
+          background: linear-gradient(to bottom, #12081966, transparent 80px, transparent 202px, color-mix(in srgb, var(--shade) 74%, transparent) 342px, var(--shade) 455px);
+        }
+        [data-theme="karina"] .wallpaper img { height: 100%; object-position: 50% 23%; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wallpaper" aria-hidden="true"><img id="portrait" alt="" fetchpriority="high" /><div class="wallpaper-video" id="wallpaper-video"></div></div>
+    <main class="page">
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4.2 4.2L19 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>하루 체크</div>
+        <div class="theme-picker" role="radiogroup" aria-label="테마 선택">
+          <label class="theme-option" style="--swatch:#cd3677">
+            <input type="radio" name="theme" value="wonyoung" aria-label="장원영" checked />
+            <span>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21C10 19.5 2 14 2 8.4 2 3 8.4 1.4 12 6c3.6-4.6 10-3 10 2.4C22 14 14 19.5 12 21Z"/></svg>
+              장원영
+            </span>
+          </label>
+          <label class="theme-option" style="--swatch:#147d6a">
+            <input type="radio" name="theme" value="chaewon" aria-label="아이즈원 김채원" />
+            <span>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 5C9-1 1 2 3 8c.6 2 2.2 3 4 4-6 3-4 11 2 9 1.5-.5 2.4-2 3-4 3 6 11 4 9-2-.6-1.4-2.1-2.3-4-3 6-3 4-11-2-9-1.2.4-2.3 1-3 2Zm0 5a2 2 0 1 0 .01 4A2 2 0 0 0 12 10Z"/></svg>
+              <b>아이즈원</b>김채원
+            </span>
+          </label>
+          <label class="theme-option" style="--swatch:#c12a42">
+            <input type="radio" name="theme" value="karina" aria-label="산타 카리나" />
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1v22M8.8 3.5 12 6.6l3.2-3.1M8.8 20.5l3.2-3.1 3.2 3.1M2.5 6.5l19 11M3 10.4l4.1-1.2-1-4.1m14.9 8.5-4.1 1.2 1 4.1M2.5 17.5l19-11M3 13.6l4.1 1.2-1 4.1M21 10.4l-4.1-1.2 1-4.1"/></svg>
+              산타 카리나
+            </span>
+          </label>
+        </div>
+      </header>
+
+      <div class="columns">
+        <section class="photo-wall" aria-labelledby="photo-title">
+          <div class="photo-wall-head">
+            <p id="artist"></p>
+            <h2 id="photo-title"></h2>
+          </div>
+          <div class="photo-grid" aria-label="매시간 바뀌는 사진">
+            <figure class="photo-card"><a target="_blank" rel="noreferrer"><img id="hourly-photo-1" alt="" /><figcaption></figcaption></a></figure>
+            <figure class="photo-card"><a target="_blank" rel="noreferrer"><img id="hourly-photo-2" alt="" /><figcaption></figcaption></a></figure>
+            <figure class="photo-card"><a target="_blank" rel="noreferrer"><img id="hourly-photo-3" alt="" /><figcaption></figcaption></a></figure>
+          </div>
+          <p class="photo-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M21 11a9 9 0 0 0-15-5L3 9m0-6v6h6m-6 4a9 9 0 0 0 15 5l3-3m0 6v-6h-6"/></svg>
+            매시 정각 사진 3장이 바뀌어요
+          </p>
+          <a class="video-source" id="background-video-link" href="https://www.youtube.com" target="_blank" rel="noreferrer">현재 배경 영상 보기 ↗</a>
+        </section>
+
+        <section class="card" aria-labelledby="page-title">
+          <div class="card-body">
+            <div class="intro">
+              <h1 id="page-title">할 일 목록</h1>
+              <div class="date">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10.5h18"/></svg>
+                <time id="today"></time>
+              </div>
+            </div>
+            <section class="guide-card" aria-live="polite" aria-labelledby="guide-title">
+              <div class="guide-frame"><img class="guide-image" id="guide-image" alt="" /></div>
+              <div class="guide-copy">
+                <p class="guide-kicker"><span class="guide-symbol" aria-hidden="true"></span><span id="guide-author"></span></p>
+                <h2 id="guide-title"></h2>
+                <p id="guide-message"></p>
+              </div>
+            </section>
+
+            <form class="add-form" id="add-form">
+              <div class="add-entry-row">
+                <input class="add-input" id="new-task" type="text" maxlength="200" placeholder="할 일을 입력하세요" aria-label="새로운 할 일" autocomplete="off" required />
+                <button class="add-button" type="submit" aria-label="할 일 추가"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span>추가하기</span></button>
+              </div>
+              <label class="due-picker" for="new-due"><span>마감일 <small>(선택)</small></span><input class="due-input" id="new-due" type="date" aria-label="마감일 선택" /></label>
+            </form>
+  
+            <div class="progress-area" aria-label="완료 진행률">
+              <div class="progress-heading"><span>오늘의 진행 상황</span><strong id="progress-percent">0%</strong></div>
+              <div class="progress-track" role="progressbar" id="progress-bar" aria-label="완료 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progress-fill"></div></div>
+              <p class="progress-caption" id="progress-caption">할 일을 추가하고 시작해 보세요.</p>
+            </div>
+  
+            <div class="list-header"><h2>내 할 일</h2><button class="clear-button" id="clear-completed" type="button" hidden>완료 항목 지우기</button></div>
+            <div class="filters" role="group" aria-label="할 일 필터">
+              <button class="filter" type="button" data-filter="all" aria-pressed="true">전체 <span id="count-all">0</span></button>
+              <button class="filter" type="button" data-filter="active" aria-pressed="false">진행 중 <span id="count-active">0</span></button>
+              <button class="filter" type="button" data-filter="completed" aria-pressed="false">완료 <span id="count-completed">0</span></button>
+            </div>
+  
+            <ul class="tasks" id="tasks" aria-label="할 일 목록"></ul>
+            <div class="empty" id="empty" hidden>
+              <div class="empty-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="3.5" width="16" height="17" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="m8 12 2.5 2.5L16 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <strong id="empty-title">아직 할 일이 없어요</strong>
+              <p id="empty-description">위 입력창에 첫 번째 할 일을 적어보세요.</p>
+            </div>
+          </div>
+          <footer class="card-footer">
+            <span id="save-notice" role="status">할 일과 선택한 테마는 이 브라우저에 자동으로 저장됩니다.</span>
+            <details class="credit-line">
+              <summary>사진 출처</summary>
+              <div id="credits"></div>
+              <p>개인용 팬 앱이며 공식 앱이 아닙니다.</p>
+            </details>
+          </footer>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      (() => {
+        if (location.protocol === "file:") document.body.classList.add("file-mode");
+        if (location.protocol === "file:" && location.hash === "#migrate") {
+          const data = {};
+          try {
+            data.tasks = localStorage.getItem("haru-check-todos-v1");
+            data.theme = localStorage.getItem("haru-check-theme-v1");
+          } catch { /* The app still opens without browser storage. */ }
+          location.replace("http://127.0.0.1:41983/#migrate=" + encodeURIComponent(JSON.stringify(data)));
+          return;
+        }
+        if (location.protocol === "http:" && location.hash.startsWith("#migrate=")) {
+          try {
+            const data = JSON.parse(decodeURIComponent(location.hash.slice(9)));
+            if (!localStorage.getItem("haru-check-todos-v1") && data.tasks) localStorage.setItem("haru-check-todos-v1", data.tasks);
+            if (!localStorage.getItem("haru-check-theme-v1") && data.theme) localStorage.setItem("haru-check-theme-v1", data.theme);
+          } catch { /* Corrupt old data never blocks the app. */ }
+          history.replaceState(null, "", location.pathname);
+        }
+        const storageKey = "haru-check-todos-v1";
+        const icons = {
+          check: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4.2 4.2L19 6.5" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+          edit: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 5 4 4M4.5 19.5l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.7 15.7l-1.2 3.8Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+          delete: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 7h15M9 7V4.5h6V7m-8.5 0 .7 12h9.6l.7-12M10 10.5v5.5m4-5.5v5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        };
+
+        const $ = (selector) => document.querySelector(selector);
+        const list = $("#tasks");
+        const input = $("#new-task");
+        const dueInput = $("#new-due");
+
+        const themeKey = "haru-check-theme-v1";
+        const photo = (file, title, credit, source, position = "50% 50%") => ({ file, title, credit, source, position });
+        const themes = {
+          wonyoung: {
+            name: "장원영", artist: "WONYOUNG", group: "IVE", symbol: "✦",
+            headline: "오늘도 반짝이는 원영이와 함께",
+            background: photo("assets/wonyoung-background.jpg", "배경", "TV10 · CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Jang_Won_Young_2025.jpg"),
+            videos: [
+              { id: "KpSTBz8ef24", title: "장원영 이니스프리 포토콜 4K", channel: "티브이데일리" },
+              { id: "IM6ZBrrxtrg", title: "장원영 아이더 포토월 4K", channel: "티브이데일리", start: 18 }
+            ],
+            gallery: [
+              photo("assets/hourly-01.gif", "공항에서", "K-POPIT · CC BY 3.0", "https://commons.wikimedia.org/wiki/File:20250310_Jang_Wonyoung_04.jpg"),
+              photo("assets/hourly-02.gif", "불가리", "TV10 · CC BY 4.0", "https://commons.wikimedia.org/wiki/File:251204_Jang_Wonyoung.PNG"),
+              photo("assets/hourly-03.gif", "봄날의 포토콜", "TV10 · CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Jang_Won-young_of_Ive,_March_27,_2025.png"),
+              photo("assets/hourly-04.gif", "5월의 미소", "BugBugss · CC0", "https://commons.wikimedia.org/wiki/File:Jang_Wonyoung_240513.jpg"),
+              photo("assets/hourly-05.gif", "미우미우", "TV10 · CC BY 3.0", "https://commons.wikimedia.org/wiki/File:JANG_WON_YOUNG_(%EC%9E%A5%EC%9B%90%EC%98%81)_%E2%80%93_MIUMIU_PHOTOCALL_%E2%80%93_2025.06.20_%E2%80%93_P1.jpg"),
+              photo("assets/hourly-06.gif", "가을의 순간", "K-POPIT · CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Jang_Won-young_of_Ive,_October_15,_2025.png")
+            ],
+            guide: {
+              start: photo("assets/wonyoung-start.gif", "시작", "Jangkkuinyourheart · CC0", "https://commons.wikimedia.org/wiki/File:Jang_Wonyoung_portrait_2025.jpg"),
+              check: photo("assets/wonyoung-check.gif", "진행", "Jangkkuinyourheart · CC0", "https://commons.wikimedia.org/wiki/File:Jang_Wonyoung_portrait_2025.jpg"),
+              done: photo("assets/wonyoung-done.gif", "완료", "Jangkkuinyourheart · CC0", "https://commons.wikimedia.org/wiki/File:Jang_Wonyoung_portrait_2025.jpg")
+            }
+          },
+          chaewon: {
+            name: "김채원", artist: "CHAEWON", group: "IZ*ONE", symbol: "✿",
+            headline: "채원이와 함께 피어나는 하루",
+            background: photo("assets/chaewon/background.jpg", "배경", "IZ*ONE · BLOOM*IZ", "https://pantip.com/topic/39366698/desktop"),
+            videos: [
+              { id: "1W6gcyDLIdw", title: "아이즈원 김채원 개인 인터뷰", channel: "JUSTINOO" },
+              { id: "ad9P184TEIw", title: "김채원 단독 포토타임 4K", channel: "MIGORY" }
+            ],
+            gallery: [
+              photo("assets/chaewon/panorama.jpg", "파노라마", "Mnet", "https://au.pinterest.com/pin/izone-chaewon-panorama-premiere-performance-201207--335166397273920079/", "50% 12%"),
+              photo("assets/chaewon/crown.jpg", "작은 왕관", "BLOOM*IZ", "https://ameblo.jp/kpop-l0ver/entry-12575361245.html", "64% 50%"),
+              photo("assets/chaewon/cheeks.jpg", "볼 콕!", "Asiachan", "https://kpop.asiachan.com/240465", "50% 25%"),
+              photo("assets/chaewon/diary.jpg", "핑크 다이어리", "Oneiric Diary", "https://www.idntimes.com/hype/entertainment/dijuluki-bias-wrecker-ini-10-fakta-chaewon-izone-yang-memesona-c1c2-1-01-jj6cv-fq8wm2", "61% 50%"),
+              photo("assets/chaewon/jamsil.jpg", "잠실의 가을", "hdpics · CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Kim_Chaewon_on_October_06,_2018.jpg", "50% 10%"),
+              photo("assets/chaewon/swan.jpg", "환상동화", "Oneiric Diary", "https://in.pinterest.com/pin/kim-chaewon--22588435624884353/", "50% 13%")
+            ],
+            guide: {
+              start: photo("assets/chaewon/start.jpg", "시작", "dispatchsns · CC BY 3.0", "https://commons.wikimedia.org/wiki/File:%272019_FW_서울패션위크_아이즈원_김채원.jpg", "50% 22%"),
+              check: photo("assets/chaewon/check.jpg", "진행", "Ameba", "https://ameblo.jp/funada-maki/entry-12463940074.html", "50% 25%"),
+              done: photo("assets/chaewon/done.jpg", "완료", "Peach and Cream", "https://pbs.twimg.com/media/EQlWP69UYAEG13s?format=jpg&name=large", "50% 31%")
+            }
+          },
+          karina: {
+            name: "카리나", artist: "KARINA", group: "aespa", symbol: "❄",
+            headline: "산타 카리나가 선물하는 하루",
+            background: photo("assets/karina/background.jpg", "배경", "에스파 팬미팅 · 인벤", "https://m.inven.co.kr/board/webzine/2097/2757507?iskin=tera"),
+            videos: [
+              { id: "quSYs2vRNDQ", title: "산타 카리나 팬미팅 멘트와 사진 촬영 4K", channel: "사악키" },
+              { id: "Xz0b2PSvoo8", title: "카리나의 크리스마스 인사", channel: "티브이데일리" }
+            ],
+            gallery: [
+              photo("assets/karina/santa.jpg", "뉴 산타", "신세계", "https://www.allkpop.com/article/2024/12/aespas-karina-becomes-shinsegaes-new-santa-for-christmas-campaign", "48% 50%"),
+              photo("assets/karina/holiday.png", "홀리데이 무대", "jeonsanggyu63 · The Korea Herald", "https://www.koreaherald.com/article/10964068"),
+              photo("assets/karina/tree.jpg", "트리 옆에서", "Dear My Muse", "https://kpopping.com/kpics/241202-aespa-Karina-Dear-My-Muse-Fansign", "55% 20%"),
+              photo("assets/karina/carol.jpg", "크리스마스 캐럴", "에스파 팬미팅 · 인벤", "https://m.inven.co.kr/board/webzine/2097/2757507?iskin=tera", "50% 0%"),
+              photo("assets/karina/christmas.jpg", "산타 모자", "SMTOWN", "https://k-gen.fr/photos-teasers-de-aespa-et-red-velvet-pour-leur-collaboration-beautiful-christmas/", "50% 56%"),
+              photo("assets/karina/winter-hat.jpg", "겨울 팬사인회", "Ktown4u", "https://kpopping.com/kpics/231128-aespa-Karina-Ktown4u-Fansign-Event", "50% 0%")
+            ],
+            guide: {
+              start: photo("assets/karina/winter.jpg", "시작", "스타투데이", "https://www.mk.co.kr/news/hot-issues/10894861", "50% 15%"),
+              check: photo("assets/karina/check.jpg", "진행", "에스파 팬미팅 · 인벤", "https://m.inven.co.kr/board/webzine/2097/2757507?iskin=tera", "45% 2%"),
+              done: photo("assets/karina/done.jpg", "완료", "에스파 팬미팅 · 인벤", "https://m.inven.co.kr/board/webzine/2097/2757507?iskin=tera", "50% 17%")
+            }
+          }
+        };
+
+        const photoSlots = document.querySelectorAll(".photo-card");
+        let tasks = loadTasks();
+        let filter = "all";
+        let editingId = null;
+        let theme;
+        let guideStage;
+        let hourTimer;
+        let videoPlayer;
+        let videoKey;
+        let videoGeneration = 0;
+        let youtubeReady = false;
+        const videoFrame = $("#wallpaper-video");
+
+        function connectBackgroundPlayer(generation) {
+          if (!youtubeReady || !videoFrame.querySelector("iframe")) return;
+          videoPlayer = new YT.Player(videoFrame.querySelector("iframe"), {
+            events: {
+              onReady(event) {
+                if (generation !== videoGeneration) return;
+                event.target.mute();
+                event.target.playVideo();
+              },
+              onStateChange(event) {
+                if (generation !== videoGeneration) return;
+                if (event.data === YT.PlayerState.PLAYING) videoFrame.classList.add("is-ready");
+              },
+              onError() {
+                if (generation === videoGeneration) videoFrame.classList.remove("is-ready");
+              }
+            }
+          });
+        }
+
+        function updateBackgroundVideo(now) {
+          const current = theme.videos[now.getHours() % theme.videos.length];
+          const key = `${document.documentElement.dataset.theme}-${current.id}`;
+          if (key === videoKey) return;
+          videoKey = key;
+          const videoLink = $("#background-video-link");
+          if (location.protocol === "file:") {
+            videoLink.removeAttribute("href");
+            videoLink.removeAttribute("target");
+            videoLink.textContent = "영상 배경: '할일앱 열기.cmd'를 실행해 주세요";
+          } else {
+            videoLink.href = `https://www.youtube.com/watch?v=${current.id}`;
+            videoLink.target = "_blank";
+            videoLink.textContent = "현재 배경 영상 보기 ↗";
+          }
+          videoLink.title = `${current.title} · ${current.channel}`;
+          videoFrame.classList.remove("is-ready");
+          const generation = ++videoGeneration;
+          if (videoPlayer && typeof videoPlayer.destroy === "function") videoPlayer.destroy();
+          videoPlayer = null;
+          videoFrame.replaceChildren();
+          if (!/^https?:$/.test(location.protocol)) return;
+          const params = new URLSearchParams({
+            autoplay: "1", mute: "1", controls: "0", disablekb: "1", fs: "0",
+            iv_load_policy: "3", loop: "1", playlist: current.id,
+            start: String(current.start || 0),
+            playsinline: "1", rel: "0", enablejsapi: "1", origin: location.origin
+          });
+          const iframe = document.createElement("iframe");
+          iframe.title = current.title;
+          iframe.loading = "eager";
+          iframe.allow = "autoplay; encrypted-media; picture-in-picture";
+          iframe.referrerPolicy = "strict-origin-when-cross-origin";
+          iframe.src = `https://www.youtube.com/embed/${current.id}?${params}`;
+          videoFrame.append(iframe);
+          connectBackgroundPlayer(generation);
+        }
+
+        if (/^https?:$/.test(location.protocol)) {
+          window.onYouTubeIframeAPIReady = () => {
+            youtubeReady = true;
+            connectBackgroundPlayer(videoGeneration);
+          };
+          const youtubeScript = document.createElement("script");
+          youtubeScript.src = "https://www.youtube.com/iframe_api";
+          youtubeScript.async = true;
+          document.head.append(youtubeScript);
+        }
+
+        function warnStorage() {
+          $("#save-notice").textContent = "브라우저에 저장할 수 없어 창을 닫으면 변경 사항이 사라질 수 있어요.";
+        }
+
+        function loadTheme() {
+          try {
+            const selected = localStorage.getItem(themeKey);
+            if (Object.hasOwn(themes, selected)) return selected;
+          } catch { warnStorage(); }
+          return "wonyoung";
+        }
+
+        function showPhoto(image, item) {
+          if (image.getAttribute("src") !== item.file) image.src = item.file;
+          image.alt = theme.name + " · " + item.title;
+          image.style.objectPosition = item.position;
+        }
+
+        function updateGallery(now) {
+          // Swap the entire set together so adjacent hours share no photos.
+          const first = (now.getHours() * photoSlots.length) % theme.gallery.length;
+          photoSlots.forEach((slot, index) => {
+            const item = theme.gallery[first + index];
+            showPhoto(slot.querySelector("img"), item);
+            slot.querySelector("a").href = item.source;
+            slot.querySelector("figcaption").textContent = item.title;
+          });
+        }
+
+        function refreshClock() {
+          const now = new Date();
+          const today = localDateKey(now);
+          if ($("#today").dateTime !== today) {
+            $("#today").dateTime = today;
+            $("#today").textContent = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "long" }).format(now);
+            list.querySelectorAll("[data-due]").forEach(item => updateDueLabel(item, today));
+          }
+          updateGallery(now);
+          updateBackgroundVideo(now);
+          const next = new Date(now);
+          next.setHours(now.getHours() + 1, 0, 0, 100);
+          window.clearTimeout(hourTimer);
+          hourTimer = window.setTimeout(refreshClock, next - now);
+        }
+
+        function updateCredits() {
+          const credits = $("#credits");
+          credits.replaceChildren();
+          function addLinks(label, items) {
+            const line = document.createElement("p");
+            line.append(label + "　");
+            const seen = new Set();
+            for (const item of items) {
+              if (seen.has(item.source)) continue;
+              if (seen.size) line.append(" · ");
+              const link = document.createElement("a");
+              link.href = item.source;
+              link.target = "_blank";
+              link.rel = "noreferrer";
+              link.textContent = item.credit;
+              link.title = item.title;
+              line.append(link);
+              seen.add(item.source);
+            }
+            credits.append(line);
+          }
+          addLinks("배경", [theme.background]);
+          addLinks("사진", theme.gallery);
+          addLinks("안내", Object.values(theme.guide));
+          const licenses = [
+            ["CC BY 3.0", "https://creativecommons.org/licenses/by/3.0/"],
+            ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
+            ["CC0", "https://creativecommons.org/publicdomain/zero/1.0/"]
+          ].filter(([label]) => credits.textContent.includes(label));
+          if (licenses.length) addLinks("이용 조건", licenses.map(([credit, source]) => ({credit, source, title: credit})));
+          if (theme === themes.wonyoung) credits.append("기존 갤러리와 안내 GIF는 원본 사진을 편집한 이미지입니다.");
+        }
+
+        function applyTheme(key) {
+          theme = themes[key];
+          const root = document.documentElement;
+          root.dataset.theme = key;
+          root.style.setProperty("--portrait", 'url("' + theme.background.file + '")');
+          $('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--wash").trim();
+          $("#portrait").src = theme.background.file;
+          $("#artist").textContent = theme.group + "  ·  " + theme.artist;
+          $("#photo-title").textContent = theme.headline;
+          $(".photo-grid").setAttribute("aria-label", "매시간 바뀌는 " + theme.name + " 사진");
+          $(".guide-symbol").textContent = theme.symbol;
+          $("#guide-author").textContent = theme.artist + "'S TIP";
+          document.querySelectorAll('input[name="theme"]').forEach(option => {
+            option.checked = option.value === key;
+          });
+          if (guideStage) showPhoto($("#guide-image"), theme.guide[guideStage]);
+          refreshClock();
+          updateCredits();
+        }
+
+        // Only update the presentation. Keep unfinished edits and the current filter intact.
+        $(".theme-picker").addEventListener("change", event => {
+          const key = event.target.value;
+          if (!Object.hasOwn(themes, key)) return;
+          applyTheme(key);
+          try { localStorage.setItem(themeKey, key); } catch { warnStorage(); }
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden) refreshClock();
+        });
+
+        function loadTasks() {
+          try {
+            const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+            return Array.isArray(saved) ? saved.filter(task => task && typeof task.id === "string" && typeof task.text === "string" && typeof task.done === "boolean") : [];
+          } catch { return []; }
+        }
+
+        function saveTasks() {
+          try { localStorage.setItem(storageKey, JSON.stringify(tasks)); } catch { warnStorage(); }
+        }
+
+        function localDateKey(value = new Date()) {
+          return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+        }
+
+        function formatDueDate(value) {
+          const [year, month, day] = value.split("-").map(Number);
+          return new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric" }).format(new Date(year, month - 1, day));
+        }
+
+        function makeButton(className, label, html, onClick) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = className;
+          button.setAttribute("aria-label", label);
+          button.innerHTML = html;
+          button.addEventListener("click", onClick);
+          return button;
+        }
+
+        function updateDueLabel(item, today) {
+          const due = item.dataset.due;
+          const active = !item.classList.contains("done");
+          const late = active && due < today;
+          const dueToday = active && due === today;
+          item.classList.toggle("overdue", late);
+          const badge = item.querySelector(".due-badge");
+          if (!badge) return;
+          badge.classList.toggle("overdue", late);
+          badge.classList.toggle("today", dueToday);
+          const label = late ? "기한 지남" : dueToday ? "오늘 마감" : "마감";
+          badge.textContent = label + " · " + formatDueDate(due);
+        }
+
+        function renderTask(task) {
+          const item = document.createElement("li");
+          item.className = task.done ? "task done" : "task";
+          if (/^\d{4}-\d{2}-\d{2}$/.test(task.dueDate)) item.dataset.due = task.dueDate;
+
+          const check = makeButton("check", task.done ? "완료 취소" : "완료 표시", icons.check, () => {
+            task.done = !task.done;
+            editingId = null;
+            saveTasks();
+            render();
+          });
+          check.setAttribute("aria-pressed", String(task.done));
+          item.append(check);
+
+          if (editingId === task.id) {
+            const editStack = document.createElement("div");
+            editStack.className = "edit-stack";
+            const editInput = document.createElement("input");
+            editInput.className = "edit-input";
+            editInput.type = "text";
+            editInput.maxLength = 200;
+            editInput.value = task.text;
+            editInput.setAttribute("aria-label", "할 일 수정");
+            const editDate = document.createElement("input");
+            editDate.className = "edit-date";
+            editDate.type = "date";
+            editDate.value = task.dueDate || "";
+            editDate.setAttribute("aria-label", "마감일 수정 또는 지우기");
+            const save = () => {
+              const value = editInput.value.trim();
+              if (!value) { editInput.focus(); return; }
+              task.text = value;
+              task.dueDate = editDate.value;
+              editingId = null;
+              saveTasks();
+              render();
+            };
+            const cancel = () => { editingId = null; render(); };
+            editInput.addEventListener("keydown", event => {
+              if (event.key === "Enter") save();
+              if (event.key === "Escape") cancel();
+            });
+            editStack.append(editInput, editDate);
+            item.append(editStack);
+            const saveButton = makeButton("edit-action", "수정 저장", "저장", save);
+            const cancelButton = makeButton("edit-action cancel", "수정 취소", "취소", cancel);
+            item.append(saveButton, cancelButton);
+            requestAnimationFrame(() => { editInput.focus(); editInput.select(); });
+          } else {
+            const text = document.createElement("span");
+            text.className = "task-text";
+            text.textContent = task.text;
+            const content = document.createElement("div");
+            content.className = "task-content";
+            content.append(text);
+            if (item.dataset.due) {
+              const badge = document.createElement("span");
+              badge.className = "due-badge";
+              content.append(badge);
+            }
+            item.append(content);
+            const actions = document.createElement("div");
+            actions.className = "task-actions";
+            actions.append(
+              makeButton("icon-button", "할 일 수정", icons.edit, () => { editingId = task.id; render(); }),
+              makeButton("icon-button delete", "할 일 삭제", icons.delete, () => {
+                tasks = tasks.filter(candidate => candidate.id !== task.id);
+                saveTasks();
+                render();
+              })
+            );
+            item.append(actions);
+          }
+          if (item.dataset.due) updateDueLabel(item, localDateKey());
+          return item;
+        }
+
+        function render() {
+          const completed = tasks.filter(task => task.done).length;
+          const active = tasks.length - completed;
+          const percent = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+
+          let guide;
+          if (!tasks.length) {
+            guide = { title: "오늘 할 일부터 적어봐요!", message: "할 일을 적고 추가하기를 눌러보세요. 마감일도 정할 수 있어요.", stage: "start" };
+          } else if (filter === "completed") {
+            guide = { title: "해낸 일을 구경해봐요 ✨", message: "완료 탭에서 오늘 해낸 일을 다시 볼 수 있어요. 하나씩 체크한 만큼 뿌듯함도 쌓였네요!", stage: "done" };
+          } else if (completed === tasks.length) {
+            guide = { title: "오늘 할 일 올 클리어!", message: "모두 완료했어요. 정말 멋져요! 완료한 항목 지우기로 목록을 산뜻하게 정리할 수도 있어요.", stage: "done" };
+          } else if (filter === "active") {
+            guide = { title: "체크 버튼을 눌러봐요", message: "끝낸 일 왼쪽의 체크 버튼을 누르면 진행률이 올라가요.", stage: "check" };
+          } else {
+            guide = { title: completed ? "좋아요, 하나씩 해내는 중!" : "첫 번째 할 일에 도전해요", message: completed ? "체크할수록 진행률이 차곡차곡 올라가요. 다음 할 일도 끝내볼까요?" : "할 일을 마치면 왼쪽 체크 버튼을 눌러보세요. 완료 탭에서 다시 볼 수 있어요.", stage: "check" };
+          }
+          $("#guide-title").textContent = guide.title;
+          $("#guide-message").textContent = guide.message;
+          guideStage = guide.stage;
+          showPhoto($("#guide-image"), theme.guide[guideStage]);
+
+          $("#count-all").textContent = tasks.length;
+          $("#count-active").textContent = active;
+          $("#count-completed").textContent = completed;
+          $("#progress-percent").textContent = `${percent}%`;
+          $("#progress-fill").style.width = `${percent}%`;
+          $("#progress-bar").setAttribute("aria-valuenow", String(percent));
+          $("#progress-caption").textContent = tasks.length ? `전체 ${tasks.length}개 중 ${completed}개를 완료했어요.` : "할 일을 추가하고 시작해 보세요.";
+          $("#clear-completed").hidden = completed === 0;
+          document.querySelectorAll(".filter").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.filter === filter)));
+
+          const visible = tasks.filter(task => filter === "all" || (filter === "completed" ? task.done : !task.done));
+          list.replaceChildren(...visible.map(renderTask));
+          const empty = $("#empty");
+          empty.hidden = visible.length !== 0;
+          if (!visible.length) {
+            const messages = {
+              all: ["아직 할 일이 없어요", "위 입력창에 첫 번째 할 일을 적어보세요."],
+              active: ["진행 중인 할 일이 없어요", "새 할 일을 추가하거나 잠시 쉬어가세요."],
+              completed: ["완료한 할 일이 없어요", "할 일을 끝내면 여기에 표시됩니다."]
+            };
+            $("#empty-title").textContent = messages[filter][0];
+            $("#empty-description").textContent = messages[filter][1];
+          }
+        }
+
+        $("#add-form").addEventListener("submit", event => {
+          event.preventDefault();
+          const value = input.value.trim();
+          if (!value) { input.focus(); return; }
+          tasks.unshift({ id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`, text: value, done: false, dueDate: dueInput.value });
+          input.value = "";
+          dueInput.value = "";
+          filter = "all";
+          saveTasks();
+          render();
+          input.focus();
+        });
+
+        document.querySelectorAll(".filter").forEach(button => button.addEventListener("click", () => {
+          filter = button.dataset.filter;
+          editingId = null;
+          render();
+        }));
+
+        $("#clear-completed").addEventListener("click", () => {
+          tasks = tasks.filter(task => !task.done);
+          editingId = null;
+          saveTasks();
+          render();
+        });
+
+        applyTheme(loadTheme());
+        render();
+      })();
+    </script>
+  </body>
+</html>
