@@ -77,7 +77,7 @@
       }
       .wallpaper-video { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity .55s ease; }
       .wallpaper-video.is-ready { opacity: 1; }
-      .wallpaper-video iframe { position: absolute; top: 50%; left: 32%; width: max(100%, 177.78vh); height: max(100%, 56.25vw); border: 0; transform: translate(-50%, -50%); pointer-events: none; }
+      .wallpaper-video iframe { position: absolute; top: calc(50% + var(--video-top, 0px)); left: 32%; width: max(100%, 177.78vh); height: max(100%, 56.25vw); border: 0; transform: translate(-50%, -50%) scale(var(--video-zoom, 1)); pointer-events: none; }
       .wallpaper::before, .wallpaper::after { z-index: 1; }
       .wallpaper:has(.wallpaper-video.is-ready)::before { backdrop-filter: none; background: color-mix(in srgb, var(--wash) 12%, transparent); }
       .wallpaper::after {
@@ -507,7 +507,7 @@
             background: photo("assets/karina/background.jpg", "배경", "에스파 팬미팅 · 인벤", "https://m.inven.co.kr/board/webzine/2097/2757507?iskin=tera"),
             videos: [
               { id: "quSYs2vRNDQ", title: "산타 카리나 팬미팅 멘트와 사진 촬영 4K", channel: "사악키" },
-              { id: "Xz0b2PSvoo8", title: "카리나의 크리스마스 인사", channel: "티브이데일리" }
+              { id: "vb2PjZxDTRQ", title: "산타 카리나 팬미팅 소감 4K", channel: "connect", focus: 0.5, zoom: 1.55, top: 140 }
             ],
             gallery: [
               photo("assets/karina/santa.jpg", "뉴 산타", "신세계", "https://www.allkpop.com/article/2024/12/aespas-karina-becomes-shinsegaes-new-santa-for-christmas-campaign", "48% 50%"),
@@ -536,7 +536,21 @@
         let videoKey;
         let videoGeneration = 0;
         let youtubeReady = false;
+        let activeBackgroundVideo;
         const videoFrame = $("#wallpaper-video");
+
+        function positionBackgroundVideo() {
+          const iframe = videoFrame.querySelector("iframe");
+          if (!iframe || !Number.isFinite(activeBackgroundVideo?.focus)) return;
+          const zoom = activeBackgroundVideo.zoom || 1;
+          const width = Math.max(window.innerWidth, window.innerHeight * 16 / 9);
+          const target = window.innerWidth < 900 ? window.innerWidth * .5 : window.innerWidth * .31;
+          iframe.style.left = `${target + (.5 - activeBackgroundVideo.focus) * width * zoom}px`;
+          iframe.style.setProperty("--video-zoom", zoom);
+          iframe.style.setProperty("--video-top", `${activeBackgroundVideo.top || 0}px`);
+        }
+
+        window.addEventListener("resize", positionBackgroundVideo);
 
         function connectBackgroundPlayer(generation) {
           if (!youtubeReady || !videoFrame.querySelector("iframe")) return;
@@ -563,6 +577,7 @@
           const key = `${document.documentElement.dataset.theme}-${current.id}`;
           if (key === videoKey) return;
           videoKey = key;
+          activeBackgroundVideo = current;
           const videoLink = $("#background-video-link");
           if (location.protocol === "file:") {
             videoLink.removeAttribute("href");
@@ -593,6 +608,7 @@
           iframe.referrerPolicy = "strict-origin-when-cross-origin";
           iframe.src = `https://www.youtube.com/embed/${current.id}?${params}`;
           videoFrame.append(iframe);
+          positionBackgroundVideo();
           connectBackgroundPlayer(generation);
         }
 
