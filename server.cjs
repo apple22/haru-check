@@ -7,6 +7,8 @@ const { spawn } = require('node:child_process');
 const root = __dirname;
 const types = {
   '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.mp4': 'video/mp4',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
   '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml'
 };
@@ -18,7 +20,8 @@ const server = http.createServer((request, response) => {
   const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
   const file = path.resolve(root, relative);
   const assetsRoot = path.join(root, 'assets') + path.sep;
-  if (!(relative === 'index.html' && file === path.join(root, 'index.html')) &&
+  const publicFiles = new Set(['index.html', 'calendar.css', 'calendar.js']);
+  if (!(publicFiles.has(relative) && file === path.join(root, relative)) &&
       !(relative.startsWith('assets/') && file.startsWith(assetsRoot))) {
     response.writeHead(403).end(); return;
   }

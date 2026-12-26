@@ -4,3 +4,9 @@ assets/hourly-sources/
 assets/make-sticker-gifs.ps1
 assets/wonyoung-source.jpg
 assets/wonyoung-sticker-base.png
+
+# User-provided source videos with audio; silent published copies live in assets/videos/calendar/
+assets/videos/kimyuyeon.mp4
+assets/videos/songhayeong.mp4
+assets/videos/kimchehyeon.mp4
+Thumbs.db

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f7d4e4" />
-    <title>하루 체크 · 할 일 목록</title>
+    <title>하루 체크 · 할 일과 캘린더</title>
     <style>
       :root {
         color-scheme: light;
@@ -318,6 +318,7 @@
         * { transition: none !important; }
       }
     </style>
+    <link rel="stylesheet" href="calendar.css" />
   </head>
   <body>
     <div class="wallpaper" aria-hidden="true"><img id="portrait" alt="" fetchpriority="high" /><div class="wallpaper-video" id="wallpaper-video"><video id="background-video" autoplay muted loop playsinline preload="auto"></video></div></div>
@@ -347,8 +348,19 @@
             </span>
           </label>
         </div>
+        <div class="theme-picker calendar-theme-picker" id="calendar-theme-picker" role="radiogroup" aria-label="캘린더 테마 선택" hidden>
+          <label class="theme-option"><input type="radio" name="calendar-theme" value="kimyuyeon" aria-label="김유연" checked /><span>김유연</span></label>
+          <label class="theme-option"><input type="radio" name="calendar-theme" value="songhayeong" aria-label="송하영" /><span>송하영</span></label>
+          <label class="theme-option"><input type="radio" name="calendar-theme" value="kimchaehyeon" aria-label="김채현" /><span>김채현</span></label>
+        </div>
       </header>
 
+      <nav class="app-tabs" role="tablist" aria-label="화면 선택">
+        <button id="todo-tab" class="app-tab" role="tab" type="button" aria-selected="true" aria-controls="todo-view">할 일</button>
+        <button id="calendar-tab" class="app-tab" role="tab" type="button" aria-selected="false" aria-controls="calendar-view">캘린더</button>
+      </nav>
+
+      <section id="todo-view" role="tabpanel" aria-labelledby="todo-tab">
       <div class="columns">
         <section class="photo-wall" aria-labelledby="photo-title">
           <div class="photo-wall-head">
@@ -423,7 +435,68 @@
           </footer>
         </section>
       </div>
+      </section>
+
+      <section id="calendar-view" role="tabpanel" aria-labelledby="calendar-tab" hidden>
+        <div class="calendar-layout">
+          <aside class="calendar-gallery photo-wall" aria-label="매시간 바뀌는 캘린더 테마 사진">
+            <div class="photo-wall-head"><p id="calendar-artist"></p><h2 id="calendar-headline"></h2></div>
+            <div class="photo-grid">
+              <figure class="photo-card"><a target="_blank" rel="noreferrer"><img alt="" /><figcaption></figcaption></a></figure>
+              <figure class="photo-card"><a target="_blank" rel="noreferrer"><img alt="" /><figcaption></figcaption></a></figure>
+              <figure class="photo-card"><a target="_blank" rel="noreferrer"><img alt="" /><figcaption></figcaption></a></figure>
+            </div>
+            <p class="photo-note">매시 정각 사진 3장이 바뀌어요</p>
+            <a class="video-source" id="calendar-video-link" target="_blank" rel="noreferrer">현재 배경 영상 보기 ↗</a>
+            <p class="calendar-media-credit">사진은 사용자가 제공한 영상에서 추출했습니다.</p>
+          </aside>
+
+          <section class="card calendar-card" aria-labelledby="calendar-title">
+            <div class="calendar-card-body">
+              <div class="calendar-toolbar">
+                <div><p class="calendar-kicker">하루 체크 · 일정 관리</p><h1 id="calendar-title">캘린더</h1></div>
+                <button class="calendar-primary" id="calendar-new" type="button">+ 새 일정</button>
+              </div>
+              <div class="calendar-nav">
+                <div class="calendar-month-controls">
+                  <button class="calendar-nav-button" id="calendar-prev" type="button" aria-label="이전 달">‹</button>
+                  <h2 id="calendar-month"></h2>
+                  <button class="calendar-nav-button" id="calendar-next" type="button" aria-label="다음 달">›</button>
+                </div>
+                <button class="calendar-today" id="calendar-today" type="button">오늘</button>
+              </div>
+              <div class="calendar-main">
+                <div class="calendar-month-panel">
+                  <div class="calendar-weekdays" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+                  <div class="calendar-grid" id="calendar-grid" role="group" aria-label="월간 달력"></div>
+                </div>
+                <aside class="calendar-day-panel" aria-labelledby="calendar-day-title">
+                  <div class="calendar-day-head"><div><p>선택한 날짜</p><h3 id="calendar-day-title"></h3></div><span id="calendar-day-count"></span></div>
+                  <ul id="calendar-day-items" class="calendar-day-items" aria-label="선택한 날짜의 일정과 할 일"></ul>
+                  <p id="calendar-day-empty" class="calendar-day-empty" hidden>이 날짜에는 일정이 없어요.</p>
+                  <button class="calendar-day-add" id="calendar-day-add" type="button">+ 이 날짜에 일정 추가</button>
+                </aside>
+              </div>
+            </div>
+            <footer class="card-footer" id="calendar-save-notice" role="status">일정은 이 브라우저에 자동 저장됩니다.</footer>
+          </section>
+        </div>
+      </section>
     </main>
+
+    <dialog id="event-dialog" class="event-dialog" aria-labelledby="event-dialog-title">
+      <form id="event-form">
+        <div class="event-dialog-head"><h2 id="event-dialog-title">새 일정</h2><button id="event-close" type="button" aria-label="닫기">×</button></div>
+        <label class="event-field">제목<input id="event-title" type="text" maxlength="200" required placeholder="일정 제목" /></label>
+        <div class="event-form-row"><label class="event-field">날짜<input id="event-start-date" type="date" required /></label><label class="event-all-day"><input id="event-all-day" type="checkbox" /> 종일</label></div>
+        <label class="event-field" id="event-end-date-field" hidden>종료 날짜<input id="event-end-date" type="date" /></label>
+        <div class="event-form-row" id="event-time-fields"><label class="event-field">시작<input id="event-start-time" type="time" required /></label><label class="event-field">종료<input id="event-end-time" type="time" required /></label></div>
+        <label class="event-field">색상<select id="event-color"><option value="pink">핑크</option><option value="purple">보라</option><option value="blue">파랑</option><option value="green">초록</option></select></label>
+        <label class="event-field">메모<textarea id="event-memo" rows="3" maxlength="1000" placeholder="메모 (선택)"></textarea></label>
+        <p id="event-error" class="event-error" role="alert" hidden></p>
+        <div class="event-dialog-actions"><button id="event-delete" class="event-delete" type="button" hidden>삭제</button><span></span><button id="event-cancel" class="event-cancel" type="button">취소</button><button class="calendar-primary" type="submit">저장</button></div>
+      </form>
+    </dialog>
 
     <script>
       (() => {
@@ -433,6 +506,9 @@
           try {
             data.tasks = localStorage.getItem("haru-check-todos-v1");
             data.theme = localStorage.getItem("haru-check-theme-v1");
+            data.events = localStorage.getItem("haru-check-events-v1");
+            data.calendarTheme = localStorage.getItem("haru-check-calendar-theme-v1");
+            data.tab = localStorage.getItem("haru-check-tab-v1");
           } catch { /* The app still opens without browser storage. */ }
           location.replace("http://127.0.0.1:41983/#migrate=" + encodeURIComponent(JSON.stringify(data)));
           return;
@@ -442,6 +518,9 @@
             const data = JSON.parse(decodeURIComponent(location.hash.slice(9)));
             if (!localStorage.getItem("haru-check-todos-v1") && data.tasks) localStorage.setItem("haru-check-todos-v1", data.tasks);
             if (!localStorage.getItem("haru-check-theme-v1") && data.theme) localStorage.setItem("haru-check-theme-v1", data.theme);
+            if (!localStorage.getItem("haru-check-events-v1") && data.events) localStorage.setItem("haru-check-events-v1", data.events);
+            if (!localStorage.getItem("haru-check-calendar-theme-v1") && data.calendarTheme) localStorage.setItem("haru-check-calendar-theme-v1", data.calendarTheme);
+            if (!localStorage.getItem("haru-check-tab-v1") && data.tab) localStorage.setItem("haru-check-tab-v1", data.tab);
           } catch { /* Corrupt old data never blocks the app. */ }
           history.replaceState(null, "", location.pathname);
         }
@@ -710,6 +789,8 @@
         function renderTask(task) {
           const item = document.createElement("li");
           item.className = task.done ? "task done" : "task";
+          item.dataset.taskId = task.id;
+          item.tabIndex = -1;
           if (/^\d{4}-\d{2}-\d{2}$/.test(task.dueDate)) item.dataset.due = task.dueDate;
 
           const check = makeButton("check", task.done ? "완료 취소" : "완료 표시", icons.check, () => {
@@ -861,5 +942,6 @@
         render();
       })();
     </script>
+    <script src="calendar.js"></script>
   </body>
 </html>
